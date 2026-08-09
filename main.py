@@ -174,7 +174,7 @@ class Graph:
         raise ValueError(f"no connection between {zone_a.name} "
                          f"and {zone_b.name}\n")
 
-    def cheapest_zone(
+    def cheap_unvisited_zone(
         self,
         best_cost: Dict[str, Tuple[int, int]],
         visited: Set[str]
@@ -201,7 +201,7 @@ class Graph:
         parent: Dict[str, Zone] = {}
         visited: Set[str] = set()
         while True:
-            name = self.cheapest_zone(best_cost, visited)
+            name = self.cheap_unvisited_zone(best_cost, visited)
             if not name:
                 return []
             visited.add(name)
@@ -231,7 +231,14 @@ class Graph:
     def find_paths(self) -> list[list[Zone]]:
         """Return candidate paths start->end, weighted by move_cost,
         preferring priority zones. Disjoint or overlapping as needed."""
-        ...
+        paths: List[List[Zone]] = []
+        banned_zones: Set[str] = set()
+        banned_links: Set[str] = set()
+        while True:
+            path = self.ft_shortest_path(banned_zones, banned_links)
+            if not path:
+                return paths
+                
 
 class Simulation:
     def __init__(self, graph):
