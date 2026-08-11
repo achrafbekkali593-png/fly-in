@@ -31,7 +31,7 @@ class Zone:
 
     def is_priority(self)-> bool:
          """Return True when pathfinding should favour this zone."""
-        return self.zone_type is ZoneType.PRIORITY
+         return self.zone_type is ZoneType.PRIORITY
 
     def has_capacity(self)-> bool:
         """True if another drone can fit (respecting max_drones)."""
@@ -55,7 +55,7 @@ class Drone:
         self.path : list[Zone] = path        # ordered Zones to follow
         self.step : int = 0
         self.position: Optional[Zone] = path[0]   # None while flying
-        self.transit: Optional["Connection"] = None
+        self.transit: Optional[Connection] = None
         self.transit_left: int = 0     # turns remaining on that connection
         self.delivered: bool = False
         path[0].add_drone(drone_id)
@@ -81,7 +81,7 @@ class Connection:
         self.b : Zone = zone_b
         #   TODO:     self.name: str = f"{zone_a.name}-{zone_b.name}"
         self.max_link_capacity : int = max_link_capacity
-        self.in_transit: list[int] = []      # counts drones still sitting on the connection across turns — the 2-turn restricted
+        self.in_transit: list[int] = []      # list drones ID  sitting on the connection across turns
 
 
 
@@ -238,8 +238,7 @@ class Graph:
             path = self.ft_shortest_path(banned_zones, banned_links)
             if not path:
                 return paths
-
-     def path_cost(self, path: List[Zone]) -> int:
+    def path_cost(self, path: List[Zone]) -> int:
         """Turns one lonely drone needs to fly the whole path."""
         return sum(zone.move_cost() for zone in path[1:])
                 
@@ -273,36 +272,55 @@ class Simulation:
             load[best] += 1
             drones.append(Drone(number, self.paths[best]))
         return drones
+    
+
     def run(self) -> int:
         """Play the whole simulation and return the number of turns."""
         while not all(drone.delivered for drone in self.drones):
             self.turn += 1
-            moves = self.play_turn()
+            moves: List[str] = self.play_turn()
             if not moves:
                 raise ValueError(f"the simulation is stuck at turn "
                                  f"{self.turn}\n")
             print(" ".join(self.paint(move) for move in moves))
         return self.turn
- 
+
     def play_turn(self) -> List[str]:
         """Move every drone that can move, return the moves of the turn."""
-        done: List[Tuple[int, str]] = []
         for link in self.graph.connections:
-            # A one turn crossing is over; a drone flying to a
-            # restricted zone stays on the link until it lands.
-            link.in_transit = [i for i in link.in_transit
-                               if self.drones[i - 1].transit is link]
+            # A one turn crossing is over, so the link is free again. A
+            # drone flying to a restricted zone stays on it until it
+            # lands: its transit still points to this link.
+            staying: List[int] = []
+            for drone_id in link.in_transit:
+                if self.drones[drone_id - 1].transit is link:
+                    staying.append(drone_id)
+            link.in_transit = staying
         # The drone closest to the end moves first, so the zone it
-        # leaves is free again for the drone right behind it.
-        flying = [drone for drone in self.drones if not drone.delivered]
-        for drone in sorted(flying, key=lambda item: -item.step):
+        # leaves is free again for the drone right behind it. Sorting
+        # on -step puts the biggest step first, and the id only keeps
+        # the order steady between two drones on the same step.
+        order: List[Tuple[int, int]] = []
+        for drone in self.drones:
+            if not drone.delivered:
+                order.append((-drone.step, drone.id))
+        order.sort()
+        done: List[Tuple[int, str]] = []
+        for _, drone_id in order:
+            drone = self.drones[drone_id - 1]
             if drone.transit is not None:
                 move = self.keep_flying(drone)
             else:
                 move = self.try_move(drone)
             if move:
                 done.append((drone.id, move))
-        return [move for _, move in sorted(done)]
+        # The moves are printed in the order of the drones, not in the
+        # order they were played.
+        done.sort()
+        moves: List[str] = []
+        for _, move in done:
+            moves.append(move)
+        return moves
  
     def paint(self, move: str) -> str:
         """Color the destination zone of a move, for the terminal."""
