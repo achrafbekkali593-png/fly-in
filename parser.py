@@ -1,4 +1,4 @@
-from typing import List, Union, Optional
+from typing import Union, Optional
 from metadata import ZoneType, Color
 import re
 
@@ -180,7 +180,7 @@ class Parser:
                                 f"invalid zone '{value}' for '{type_prefix}' at line {index}: valid ZoneTypes are {valid_zones}"
                             )
                     case "color":
-                        valid_colors = {c.value for c in Color}
+                        valid_colors = list(Color.CODES.keys())
                         if value not in valid_colors:
                             value = None
                     case "max_drones":

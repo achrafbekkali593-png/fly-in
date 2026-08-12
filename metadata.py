@@ -15,7 +15,6 @@ class Color:
     """Open set: any single word is accepted, only known ones are painted."""
 
     RESET = "\033[0m"
-    BOLD = "\033[1m"
     CODES: Dict[str, str] = {
         "black": "\033[30m",
         "red": "\033[31m",
@@ -31,3 +30,8 @@ class Color:
         "orange": "\033[38;5;208m",
         "pink": "\033[38;5;213m",
     }
+    @staticmethod
+    def paint(text : str, color : str):
+        if color not in Color.CODES:
+            return text
+        return Color.CODES[color]+ text + Color.RESET

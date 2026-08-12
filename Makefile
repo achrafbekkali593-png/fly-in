@@ -1,24 +1,27 @@
+PYTHON = python3
+MAP    ?= map.txt
+MYPY   = --warn-return-any --warn-unused-ignores \
+          --ignore-missing-imports --disallow-untyped-defs \
+          --check-untyped-defs
 
-# install dependencies using pip, uv or pipx
+.PHONY: install run debug clean lint lint-strict
 
 install:
-	pip install -r requirements.txt
+	$(PYTHON) -m pip install flake8 mypy
 
 run:
-	python config.py
+	$(PYTHON) main.py $(MAP)
 
 debug:
-	python -m pdb main.py
+	$(PYTHON) -m pdb main.py $(MAP)
 
 clean:
-	rm -rf  __pycache__
-	rm -rf .mypy_cache
+	rm -rf __pycache__ .mypy_cache .pytest_cache
+	find . -name '*.pyc' -delete
 
 lint:
 	flake8 .
-	mypy . --warn-return-any --warn-unused-ignores \
-	--ignore-missing-imports --disallow-untyped-defs \
-	--check-untyped-defs
+	mypy . $(MYPY)
 
 lint-strict:
 	flake8 .
