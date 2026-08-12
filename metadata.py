@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Dict
+from typing import Dict, Optional
 
 
 class ZoneType(Enum):
@@ -30,8 +30,9 @@ class Color:
         "orange": "\033[38;5;208m",
         "pink": "\033[38;5;213m",
     }
+
     @staticmethod
-    def paint(text : str, color : str):
+    def paint(text: str, color: Optional[str]) -> str:
         if color not in Color.CODES:
             return text
-        return Color.CODES[color]+ text + Color.RESET
+        return Color.CODES[color] + text + Color.RESET

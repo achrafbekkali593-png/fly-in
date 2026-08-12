@@ -2,9 +2,11 @@ from typing import List, Tuple
 from graph import Graph, Zone, Drone
 from metadata import Color
 
+
 class Simulation:
     def __init__(self, graph: Graph) -> None:
         self.graph: Graph = graph
+        assert graph.end is not None
         self.end: Zone = graph.end
         self.paths: List[List[Zone]] = graph.find_paths()
         if not self.paths:
@@ -14,7 +16,7 @@ class Simulation:
 
     def share_drones(self) -> List[Drone]:
         """Give the best path to each drone.
- 
+
         A drone joins the path with the smallest cost + queue, so a
         longer road is used only when it really delivers a drone sooner
         than waiting behind the others on the short one.
@@ -23,7 +25,7 @@ class Simulation:
         costs = [self.graph.path_cost(path) for path in self.paths]
         load = [0] * len(self.paths)
         drones: List[Drone] = []
-        for number in range(1,self.graph.nb_drones + 1):
+        for number in range(1, self.graph.nb_drones + 1):
             best = 0
             for index in range(len(self.paths)):
                 if costs[index] + load[index] < costs[best] + load[best]:
@@ -31,15 +33,15 @@ class Simulation:
             load[best] += 1
             drones.append(Drone(number, self.paths[best]))
         return drones
-    
 
     def run(self) -> int:
         """Play the whole simulation and return the number of turns."""
         while not all(drone.delivered for drone in self.drones):
             moves: List[str] = self.play_turn()
             if not moves:
-                raise ValueError(f"the simulation is stuck at turn "
-                                 f"{self.turn}\n")
+                raise ValueError(
+                    f"the simulation is stuck at turn {self.turn}\n"
+                )
             print(" ".join(self.paint(move) for move in moves))
             self.turn += 1
         return self.turn
@@ -55,9 +57,10 @@ class Simulation:
                 if self.drones[drone_id - 1].transit is link:
                     staying.append(drone_id)
             link.in_transit = staying
-        # Sorting on -step puts the drones that runs to much first, and the id only keeps
-        # the order steady between two drones on the same step.
-        # the ordering only for drones queued behind each other on the same path
+        # Sorting on -step puts the drones that runs to much first, and the
+        # id only keeps the order steady between two drones on the same
+        # step: the ordering only for drones queued behind each other on
+        # the same path
         order: List[Tuple[int, int]] = []
         for drone in self.drones:
             if not drone.delivered:
@@ -79,15 +82,15 @@ class Simulation:
         for _, move in done_moves:
             moves.append(move)
         return moves
- 
+
     def paint(self, move: str) -> str:
         """Color the destination zone of a move, for the terminal."""
         drone, _, target = move.partition("-")
         zone = self.graph.zones.get(target)
-        if zone is None:      # a connection name, no color for connections
+        if zone is None:  # a connection name, no color for connections
             return move
         return f"{drone}-{Color.paint(zone.name, zone.color)}"
- 
+
     def keep_flying(self, drone: Drone) -> str:
         """Advance a drone already flying towards a restricted zone."""
         drone.transit = None
@@ -98,7 +101,7 @@ class Simulation:
         if drone.position is self.end:
             drone.delivered = True
         return f"D{drone.id}-{drone.position.name}"
- 
+
     def try_move(self, drone: Drone) -> str:
         """Try to move a drone one zone forward, return the move done."""
         here = drone.position

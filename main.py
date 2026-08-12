@@ -4,26 +4,19 @@ from graph import Graph
 import sys
 
 
-    
-
-
-
-
-def main()-> None:
+def main() -> None:
     try:
         if len(sys.argv) != 2:
             print(f"Usage: python3 {sys.argv[0]} config_file.txt")
             sys.exit(1)
         if not sys.argv[1].endswith(".txt"):
-            raise ValueError(
-                f" configfile's name should ends with .txt\n"
-            )
+            raise ValueError(" configfile's name should ends with .txt\n")
         # TODO: interupt key
         parser_info = Parser(sys.argv[1])
         parser_info.parse()
         drones_field = Graph()
         drones_field.make_graph(parser_info)
-        Simulation(drones_field).run()
+        print("Number turns: ", Simulation(drones_field).run())
     except FileNotFoundError:
         print(f"Error The file {parser_info.file_name} not found")
         sys.exit(1)
@@ -36,6 +29,7 @@ def main()-> None:
     except ValueError as e:
         print(f"Error: {e}", end="")
         sys.exit(1)
+
 
 if __name__ == "__main__":
     main()
